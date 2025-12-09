@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+import sys
+import random
+
+def parse_input():
+    """Parses 'R-C' format to 0-indexed (row, col)."""
+    line = sys.stdin.readline().strip()
+    r_str, c_str = line.split('-')
+    return int(r_str) - 1, int(c_str) - 1
+
+def generate_random_board(rows=8, cols=8):
+    """Generates an 8x8 board with random 0s and 1s."""
+    return [[random.randint(0, 1) for _ in range(cols)] for _ in range(rows)]
+
+def calculate_parity(board):
+    """
+    Calculates the 6 parity bits for the board.
+    The parity bits correspond to the secret coordinates (r2, r1, r0, c2, c1, c0).
+    """
+    rows, cols = len(board), len(board[0])
+    # r2, r1, r0, c2, c1, c0
+    parity = [0, 0, 0, 0, 0, 0]
+
+    for r in range(rows):
+        for c in range(cols):
+            if board[r][c] == 1:
+                # Row parities
+                if (r >> 2) & 1: parity[0] ^= 1
+                if (r >> 1) & 1: parity[1] ^= 1
+                if (r >> 0) & 1: parity[2] ^= 1
+                # Col parities
+                if (c >> 2) & 1: parity[3] ^= 1
+                if (c >> 1) & 1: parity[4] ^= 1
+                if (c >> 0) & 1: parity[5] ^= 1
+
+    return parity
+
+def get_target_parity(secret_r, secret_c):
+    """Converts secret coordinates to 6 target parity bits."""
+    r_bits = [(secret_r >> 2) & 1, (secret_r >> 1) & 1, (secret_r >> 0) & 1]
+    c_bits = [(secret_c >> 2) & 1, (secret_c >> 1) & 1, (secret_c >> 0) & 1]
+    return r_bits + c_bits
+
+def find_flip_coords(current_parity, target_parity):
+    """Finds the coordinates to flip by XORing parities."""
+    error_parity = [p1 ^ p2 for p1, p2 in zip(current_parity, target_parity)]
+
+    flip_r = (error_parity[0] << 2) | (error_parity[1] << 1) | (error_parity[2] << 0)
+    flip_c = (error_parity[3] << 2) | (error_parity[4] << 1) | (error_parity[5] << 0)
+
+    return flip_r, flip_c
+
+def print_board(board):
+    """Prints the board using '表' for 0 and '裏' for 1."""
+    for row in board:
+        print("".join(["裏" if cell == 1 else "表" for cell in row]))
+
+def main():
+    """Main logic for Alice's action."""
+    # 1. Get secret coordinates from input (e.g., "3-2")
+    secret_r, secret_c = parse_input()
+
+    # 2. Generate a random initial board
+    board = generate_random_board()
+
+    # 3. Calculate the parity of the random board
+    current_parity = calculate_parity(board)
+
+    # 4. Determine the target parity from the secret coordinates
+    target_parity = get_target_parity(secret_r, secret_c)
+
+    # 5. Determine which coin to flip to match the target parity
+    flip_r, flip_c = find_flip_coords(current_parity, target_parity)
+
+    # 6. Flip the coin
+    board[flip_r][flip_c] = 1 - board[flip_r][flip_c]
+
+    # 7. Print the final board state
+    print_board(board)
+
+if __name__ == "__main__":
+    main()

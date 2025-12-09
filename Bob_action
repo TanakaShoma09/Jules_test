@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+import sys
+
+def parse_board():
+    """Reads an 8x8 board from stdin and converts it to a list of lists of ints."""
+    board = []
+    for _ in range(8):
+        line = sys.stdin.readline().strip()
+        if not line:
+            # Handle potential empty lines at the end of input
+            continue
+        row = [1 if char == '裏' else 0 for char in line]
+        board.append(row)
+    return board
+
+def calculate_parity(board):
+    """
+    Calculates the 6 parity bits for the board.
+    The parity bits correspond to the secret coordinates (r2, r1, r0, c2, c1, c0).
+    """
+    rows, cols = len(board), len(board[0])
+    # r2, r1, r0, c2, c1, c0
+    parity = [0, 0, 0, 0, 0, 0]
+
+    for r in range(rows):
+        for c in range(cols):
+            if board[r][c] == 1:
+                # Row parities
+                if (r >> 2) & 1: parity[0] ^= 1
+                if (r >> 1) & 1: parity[1] ^= 1
+                if (r >> 0) & 1: parity[2] ^= 1
+                # Col parities
+                if (c >> 2) & 1: parity[3] ^= 1
+                if (c >> 1) & 1: parity[4] ^= 1
+                if (c >> 0) & 1: parity[5] ^= 1
+
+    return parity
+
+def decode_coords(parity):
+    """Decodes the 6 parity bits into 1-indexed (row, col)."""
+    secret_r = (parity[0] << 2) | (parity[1] << 1) | (parity[2] << 0)
+    secret_c = (parity[3] << 2) | (parity[4] << 1) | (parity[5] << 0)
+    return secret_r + 1, secret_c + 1
+
+def main():
+    """Main logic for Bob's action."""
+    # 1. Read the board state from stdin
+    board = parse_board()
+
+    # 2. Calculate the parity of the board
+    parity = calculate_parity(board)
+
+    # 3. Decode the parity to get the secret coordinates
+    secret_r, secret_c = decode_coords(parity)
+
+    # 4. Print the coordinates in "R-C" format
+    print(f"{secret_r}-{secret_c}")
+
+if __name__ == "__main__":
+    main()
